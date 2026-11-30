@@ -11,17 +11,6 @@ name: Deploy Website
 # GITHUB_TOKEN via the `pages: write` / `id-token: write` permissions below.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/website/**"
-      - "pubspec.yaml"
-      - "pubspec.lock"
-      - "pubspec_overrides.yaml"
-      - ".github/workflows/deploy-website.yml"
-      # A release rewrites VERSION, which changes the version badge, the install
-      # command and every download URL on the page.
-      - "VERSION"
   workflow_dispatch:
   # Called by the release workflow so a new CLI release republishes the site.
   # `ref` must be passed there: the release job commits VERSION *after* the run

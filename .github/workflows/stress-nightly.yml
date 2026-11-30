@@ -1,13 +1,12 @@
 name: Stress (nightly)
 
-# docs/design/testing-strategy.md Step 7. WEEKLY (Mondays), deliberately not on the PR
+# docs/design/testing-strategy.md Step 7. MANUAL ONLY (workflow_dispatch; it was weekly on Mondays), deliberately not on the PR
 # path: a full sweep is minutes of saturated CPU and it is noisy on shared
 # runners, so putting it on every PR is how it gets disabled within a week.
 #
 # The file, the workflow name and the artifact prefix all still say "nightly".
 # That is deliberate: renaming them orphans every artifact already uploaded and
-# every reference in stress/README.md and thresholds.json. The cadence is the
-# cron below and nothing else.
+# every reference in stress/README.md and thresholds.json. There is no schedule: run it by hand.
 #
 # WHAT THIS GATES, AND WHAT IT REFUSES TO GATE
 #
@@ -71,14 +70,6 @@ name: Stress (nightly)
 #   that cannot fail is indistinguishable from one that is passing.
 
 on:
-  schedule:
-    # Mondays, 07:00 UTC — off the working day for the repo's timezone.
-    #
-    # WEEKLY, not nightly (changed 2026-08-20). The name and the artifact
-    # prefix still say "nightly"; renaming them would orphan every uploaded
-    # artifact and the thresholds prose that refers to them, so the cadence
-    # lives here and nowhere else. A `1` is Monday in GitHub's cron.
-    - cron: '0 7 * * 1'
   workflow_dispatch:
 
 concurrency:
