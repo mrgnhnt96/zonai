@@ -16,14 +16,6 @@ name: Deploy Docs
 #                     docs/docs-site/deployment.md.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/docs/**"
-      - "pubspec.yaml"
-      - "pubspec.lock"
-      - "pubspec_overrides.yaml"
-      - ".github/workflows/deploy-docs.yml"
   workflow_dispatch:
   # Called by the release workflow so a new CLI release republishes the docs.
   # `ref` must be passed there: the release job commits VERSION *after* the run
