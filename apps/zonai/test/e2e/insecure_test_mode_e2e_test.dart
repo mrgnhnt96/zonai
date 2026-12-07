@@ -317,6 +317,58 @@ void main() {
         timeout: const Timeout(Duration(minutes: 3)),
       );
     }
+    // A project's `EmailConfig.subjects` reach the emails Zonai sends on its
+    // own; one left unset keeps Zonai's subject.
+    test("the project's email subjects reach the auth emails", () async {
+      if (!_runningOnDartVm) return;
+
+      debugInsecureTestMode = null;
+      final withSubjects = AppConfig(
+        appName: appConfig.appName,
+        passwordSecret: appConfig.passwordSecret,
+        jwtSecret: appConfig.jwtSecret,
+        baseUrl: appConfig.baseUrl,
+        email: EmailConfig(
+          host: 'localhost',
+          port: 1025,
+          username: '',
+          password: '',
+          from: const EmailAddress(address: 'noreply@example.com'),
+          subjects: const EmailSubjects(
+            otp: 'Your E2E sign-in code',
+            magicLink: 'Sign in to E2E',
+          ),
+        ),
+      );
+      String address(String kind) =>
+          '$kind-${DateTime.now().microsecondsSinceEpoch}@example.com';
+
+      final courier = _CapturingCourier();
+      await _withDb(settings, withSubjects, courier: courier, (db) async {
+        await db.authenticate(
+          'users',
+          SendOtpAuthPayload(email: address('subject-otp')),
+        );
+        await db.authenticate(
+          'users',
+          SendMagicLinkAuthPayload(email: address('subject-link')),
+        );
+      });
+      expect(
+        [for (final email in courier.sent) email.subject],
+        ['Your E2E sign-in code', 'Sign in to E2E'],
+      );
+
+      final defaults = _CapturingCourier();
+      await _withDb(settings, appConfig, courier: defaults, (db) async {
+        await db.authenticate(
+          'users',
+          SendOtpAuthPayload(email: address('default-otp')),
+        );
+      });
+      expect(defaults.sent.single.subject, SendOtpEmail.defaultSubject);
+    }, timeout: const Timeout(Duration(minutes: 3)));
+
     // #124. A second send expires the first challenge. Opening the FIRST
     // email's link used to look the challenge up by address, land on the
     // SECOND one, fail its hash and spend its only attempt -- so neither link

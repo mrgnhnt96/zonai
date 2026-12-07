@@ -26,6 +26,7 @@ void main() {
     Email send(
       AuthOperation operation, {
       bool isResend = false,
+      EmailSubjects? subjects,
       Map<String, dynamic> variables = const {
         'name': 'Ada',
         'pending_invite_token': 'tok',
@@ -34,6 +35,7 @@ void main() {
       () => magicLinkEmail(
         operation: operation,
         appName: 'Picto',
+        subjects: subjects,
         to: const EmailAddress(address: 'New@Example.com'),
         table: 'users',
         isResend: isResend,
@@ -119,6 +121,39 @@ void main() {
         '\n'
         'This link expires in 15 minutes.\n',
       );
+    });
+
+    group("the project's subjects", () {
+      const subjects = EmailSubjects(
+        magicLink: 'Your Picto link',
+        magicLinkSignUp: 'Welcome to Picto',
+      );
+
+      test('replace the sign-in subject', () {
+        expect(send(.signIn, subjects: subjects).subject, 'Your Picto link');
+      });
+
+      test('replace the sign-up subject when the app has that template', () {
+        addSignUpTemplate();
+
+        expect(send(.signUp, subjects: subjects).subject, 'Welcome to Picto');
+      });
+
+      // Without the template the sign-up is the sign-in email, so it takes
+      // the sign-in subject the project set.
+      test('give a sign-up without the template the sign-in subject', () {
+        expect(send(.signUp, subjects: subjects).subject, 'Your Picto link');
+      });
+
+      test("keep Zonai's subject for any left unset", () {
+        addSignUpTemplate();
+        const onlySignIn = EmailSubjects(magicLink: 'Your Picto link');
+
+        expect(
+          send(.signUp, subjects: onlySignIn).subject,
+          'Create your Picto account',
+        );
+      });
     });
 
     test('the plain-text part greets without a name when there is none', () {

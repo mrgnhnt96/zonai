@@ -101,10 +101,12 @@ extension _OtpX on ZonaiDb {
     // fails the request, and the code should not go out for it.
     await _executeEffects();
 
+    final appConfig = await configResolver.resolve();
     courier.sendInBackground(
       SendOtpEmail(
         to: EmailAddress(address: payload.email),
         table: table,
+        subject: appConfig.email?.subjects.otp,
         isResend: lastOtp != null,
         code: otp,
         expiresIn: expiresIn,
