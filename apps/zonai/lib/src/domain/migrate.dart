@@ -555,10 +555,27 @@ class Migrate {
     }
 
     final sqlFiles = <File>[];
+    final skipped = <String>[];
     for (final entity in migrationsDir.listSync()) {
       if (entity is! File) continue;
-      if (!isMigrationFileName(fs.path.basename(entity.path))) continue;
-      sqlFiles.add(entity);
+      final name = fs.path.basename(entity.path);
+      if (isMigrationFileName(name)) {
+        sqlFiles.add(entity);
+      } else if (fs.path.extension(name).toLowerCase() == '.sql' &&
+          !name.startsWith('._')) {
+        skipped.add(name);
+      }
+    }
+
+    // Before migrations were matched by name, any `.sql` here ran. One a
+    // person put here by hand would now be skipped, so say so. AppleDouble
+    // `._` files are never SQL and are left out of the warning.
+    if (skipped.isNotEmpty) {
+      logger.warn(
+        'Not running ${(skipped..sort()).join(', ')} in '
+        '${settings.migrationsPath}: a migration is named '
+        '<number>_<name>.sql, such as 0003_add_posts.sql.',
+      );
     }
 
     sqlFiles.sort(

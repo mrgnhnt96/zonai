@@ -5,9 +5,11 @@ import 'package:path/path.dart' as p;
 import 'package:scoped_deps/scoped_deps.dart';
 import 'package:test/test.dart';
 import 'package:zonai/src/deps/fs.dart';
+import 'package:zonai/src/deps/logger.dart';
 import 'package:zonai/src/deps/settings.dart';
 import 'package:zonai/src/domain/migrate.dart';
 import 'package:zonai/src/domain/settings.dart';
+import 'package:zonai_logger/zonai_logger.dart';
 
 import '../../support/temp_directory.dart';
 
@@ -56,6 +58,13 @@ void main() {
       if (projectRoot.existsSync()) deleteTempDirectory(projectRoot);
     });
 
+    late List<String> warnings;
+
+    setUp(() => warnings = []);
+
+    void write(String name, String body) =>
+        io.File(p.join(migrationsDir.path, name)).writeAsStringSync(body);
+
     Future<List<String>> migrationNames() async {
       final settings = await runMergedScopedFuture(
         () async => Settings.load(projectRoot.path),
@@ -66,15 +75,13 @@ void main() {
         override: {
           fsProvider.overrideWith(LocalFileSystem.new),
           settingsProvider.overrideWith(() => settings),
+          loggerProvider.overrideWith(() => _RecordingLogger(warnings)),
         },
       );
       return [for (final migration in migrations) migration.tag];
     }
 
     test('reads only the numbered migrations, in order', () async {
-      void write(String name, String body) =>
-          io.File(p.join(migrationsDir.path, name)).writeAsStringSync(body);
-
       write('0001_posts.sql', 'CREATE TABLE posts (id TEXT);');
       write('0000_init.sql', 'CREATE TABLE users (id TEXT);');
       io.File(
@@ -84,5 +91,41 @@ void main() {
 
       expect(await migrationNames(), ['0000_init', '0001_posts']);
     });
+
+    // Any `.sql` here used to run, so one a person added by hand is now
+    // skipped. That must not be silent.
+    test('warns about a skipped .sql, but not an AppleDouble file', () async {
+      write('0000_init.sql', 'CREATE TABLE users (id TEXT);');
+      write('seed.sql', 'INSERT INTO users VALUES (1);');
+      io.File(
+        p.join(migrationsDir.path, '._0000_init.sql'),
+      ).writeAsBytesSync([0x00, 0x05, 0x16, 0x07]);
+
+      await migrationNames();
+
+      expect(warnings, [
+        allOf(contains('seed.sql'), isNot(contains('._0000_init.sql'))),
+      ]);
+    });
+
+    test('says nothing when every file is a migration', () async {
+      write('0000_init.sql', 'CREATE TABLE users (id TEXT);');
+
+      await migrationNames();
+
+      expect(warnings, isEmpty);
+    });
   });
+}
+
+class _RecordingLogger implements Logger {
+  _RecordingLogger(this.warnings);
+
+  final List<String> warnings;
+
+  @override
+  void warn(String message, {String? prefix}) => warnings.add(message);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
