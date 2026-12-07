@@ -61,6 +61,7 @@ export 'src/exceptions/sign_up_declined_exception.dart';
 export 'package:revali_core/revali_core.dart' show HttpError;
 export 'src/handlers/extensions/sign_up_candidate.dart';
 export 'src/config/email_config.dart';
+export 'src/config/email_subjects.dart';
 export 'src/config/external_idp_config.dart';
 export 'src/config/photos_config.dart';
 export 'src/config/apns_config.dart';

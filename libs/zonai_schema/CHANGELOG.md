@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+**A project sets the subject of each email Zonai sends on its own.**
+`EmailConfig.subjects` takes an `EmailSubjects`: `otp`, `magicLink`,
+`magicLinkSignUp`, `verifyEmail`, `passwordReset` and `adminInvite`. Any left
+unset keep Zonai's subject, so nothing changes until one is set. They apply
+where Zonai builds the email: the auth routes, the default hooks and
+`email.send.*` from a worker. `AppConfig.validate` refuses a subject that is
+empty or holds a line break. The built-in email types take `subject: null`
+as "use the default", now named `defaultSubject` on each. Needs the zonai CLI
+that ships with it; an older CLI ignores `subjects`.
+
 ## 0.11.0
 
 **Web Push to browsers and PWAs, with no Firebase.** `DevicePlatform.web`
