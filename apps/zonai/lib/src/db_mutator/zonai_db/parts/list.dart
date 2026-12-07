@@ -76,7 +76,15 @@ extension _ListX on ZonaiDb {
       logger.trace('row_access', extra: {'rows': objects.length});
 
       step = 'sanitize';
-      final sanitized = await _sanitizeRows(table, objects, jwt: jwt);
+      final sanitized = await _sanitizeRows(
+        table,
+        objects,
+        jwt: jwt,
+        keepReadableSecrets: switch (payload) {
+          ListWithJwtPayload(:final includeSecrets) => includeSecrets,
+          _ => false,
+        },
+      );
       logger.trace('sanitize');
 
       step = 'expand';

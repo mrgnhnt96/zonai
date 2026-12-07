@@ -146,13 +146,21 @@ class MessageHandler<R extends Request> {
           _listen,
           values: {
             _getRecordRequestProvider.overrideWith(
-              () => _Get(({required tableName, required where, limit, offset, jwt}) async {
+              () => _Get(({
+                required tableName,
+                required where,
+                limit,
+                offset,
+                jwt,
+                includeSecrets = false,
+              }) async {
                 final result = await sendRequest(
                   GetRecordRequest(
                     table: tableName,
                     where: where,
                     limit: limit,
                     offset: offset,
+                    includeSecrets: includeSecrets,
                     // Falls back to the ambient request's identity so `get`
                     // defaults the way `mutate` and `email` do.
                     //

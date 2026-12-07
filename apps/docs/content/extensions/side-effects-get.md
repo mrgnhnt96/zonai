@@ -66,6 +66,27 @@ final email = row?['email'] as String?;
 
 `get` calls enforce the same table and row rules as a client read, using the hook's JWT. If the requesting user cannot view a table, a `get` call for that table inside an extension will be denied.
 
+## Secret Columns
+
+A `$.secret` column is stripped from every row a client reads, and from `get` too unless you ask for it. Pass `includeSecrets: true` to `get.one` or `get.many` to keep its values. Use it for a value a client may write but only server code may read, such as a payment processor's token that a cron job charges against:
+
+```dart in:side-effects
+final request = await get.one(
+  tableName: 'payment_requests',
+  where: Eq('user_id', userId),
+  includeSecrets: true,
+);
+final token = request?['processor_token'] as String?;
+```
+
+- **Only server code can ask.** The flag travels from your hook or cron job to the server over the worker channel. No HTTP request can set it.
+- **Rules still apply.** The read is checked as the hook's JWT (in a cron job, `CronJwt`), the same as without the flag.
+- **A `$.password` column is never returned,** with or without the flag. It holds a hash, which server code has no use for.
+- **You still can't filter on a secret column.** Look the row up by another column, as above.
+- **Whatever you return reaches the client.** Don't put the value in an operation's response or a hook's error message.
+
+A server older than this release ignores the flag, and the column is stripped as before.
+
 ## Common Uses
 
 - Fetch the user row to personalize an email after a sign-up
