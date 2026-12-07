@@ -238,9 +238,11 @@ final class SanitizeOperationResponse extends OperationResponse {
     required List<Map<String, dynamic>> objects,
     List<String> photoColumns = const [],
     List<String> secretColumns = const [],
+    List<String> readableSecretColumns = const [],
   }) : objects = List.unmodifiable(objects),
        photoColumns = List.unmodifiable(photoColumns),
        secretColumns = List.unmodifiable(secretColumns),
+       readableSecretColumns = List.unmodifiable(readableSecretColumns),
        super(path: _path, payload: const {});
 
   factory SanitizeOperationResponse.fromJson(Map<String, dynamic> json) {
@@ -259,6 +261,11 @@ final class SanitizeOperationResponse extends OperationResponse {
             in json['secretColumns'] as List<dynamic>? ?? const [])
           column as String,
       ],
+      readableSecretColumns: [
+        for (final column
+            in json['readableSecretColumns'] as List<dynamic>? ?? const [])
+          column as String,
+      ],
     );
   }
 
@@ -271,6 +278,14 @@ final class SanitizeOperationResponse extends OperationResponse {
   /// subsequent responses in-process without another ops IPC hop.
   final List<String> secretColumns;
 
+  /// The subset of [secretColumns] that server code may read back with
+  /// `get(..., includeSecrets: true)`: `$.secret` columns only.
+  ///
+  /// A password hash is never in it, and so never leaves the host by that
+  /// route. The list is an allow-list so that an ops worker too old to send
+  /// it answers with none, and the host keeps stripping everything.
+  final List<String> readableSecretColumns;
+
   @override
   Map<String, dynamic> toJson() {
     return {
@@ -278,6 +293,7 @@ final class SanitizeOperationResponse extends OperationResponse {
       'objects': jsonDecode(jsonEncode(objects)),
       'photoColumns': photoColumns,
       'secretColumns': secretColumns,
+      'readableSecretColumns': readableSecretColumns,
     };
   }
 }

@@ -7,6 +7,7 @@ typedef _GetManyRecords =
       int? limit,
       int? offset,
       Jwt? jwt,
+      bool includeSecrets,
     });
 
 typedef _GetOneRecord =
@@ -15,6 +16,7 @@ typedef _GetOneRecord =
       required Where where,
       int? offset,
       Jwt? jwt,
+      bool includeSecrets,
     });
 
 final _getRecordRequestProvider = create<_Get>(_Get._);
@@ -50,25 +52,48 @@ class _Get {
           limit,
           offset,
           jwt,
+          includeSecrets = false,
         }) async => null;
-    one = ({required String tableName, required where, offset, jwt}) async =>
-        null;
+    one =
+        ({
+          required String tableName,
+          required where,
+          offset,
+          jwt,
+          includeSecrets = false,
+        }) async => null;
   }
 
   _Get(this.many) {
-    one = ({required String tableName, required where, offset, jwt}) async {
-      final result = await many(
-        tableName: tableName,
-        where: where,
-        limit: 1,
-        offset: offset,
-        jwt: jwt,
-      );
+    one =
+        ({
+          required String tableName,
+          required where,
+          offset,
+          jwt,
+          includeSecrets = false,
+        }) async {
+          final result = await many(
+            tableName: tableName,
+            where: where,
+            limit: 1,
+            offset: offset,
+            jwt: jwt,
+            includeSecrets: includeSecrets,
+          );
 
-      return result?.single;
-    };
+          return result?.single;
+        };
   }
 
+  /// Reads rows from [tableName] as `jwt` (by default, the caller's).
+  ///
+  /// `includeSecrets: true` keeps `$.secret` column values in the rows, for a
+  /// value only server code may read, such as a token a client wrote. A
+  /// `$.password` hash is never returned. Rules still apply as `jwt`.
   late final _GetManyRecords many;
+
+  /// The first row [many] would return, or null. Takes the same
+  /// `includeSecrets` opt-in.
   late final _GetOneRecord one;
 }

@@ -111,6 +111,7 @@ final class GetRecordRequest extends Request {
     required this.where,
     this.limit,
     this.offset,
+    this.includeSecrets = false,
     super.jwt,
   }) : super(path: _path, id: Request.generateId());
 
@@ -120,6 +121,7 @@ final class GetRecordRequest extends Request {
     required this.where,
     this.limit,
     this.offset,
+    this.includeSecrets = false,
     super.jwt,
   }) : super(path: _path);
 
@@ -130,6 +132,7 @@ final class GetRecordRequest extends Request {
       where: Where.fromJson(json['where'] as Map<String, dynamic>),
       limit: json['limit'] as int?,
       offset: json['offset'] as int?,
+      includeSecrets: json['includeSecrets'] as bool? ?? false,
       jwt: Jwt.maybeFromJson(json['jwt']),
     );
   }
@@ -141,6 +144,13 @@ final class GetRecordRequest extends Request {
   final int? limit;
   final int? offset;
 
+  /// Keeps secret columns (`$.secret`, `$.password`) in the returned rows.
+  ///
+  /// Only server code can send this: it travels over the worker-to-host
+  /// channel, which no HTTP request reaches. Table and row rules still apply
+  /// as [jwt]; this skips only the final strip of secret values.
+  final bool includeSecrets;
+
   @override
   Map<String, dynamic> toJson() {
     return {
@@ -149,6 +159,7 @@ final class GetRecordRequest extends Request {
       'where': where.toJson(),
       'limit': limit,
       'offset': offset,
+      if (includeSecrets) 'includeSecrets': true,
     };
   }
 }
