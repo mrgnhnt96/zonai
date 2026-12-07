@@ -361,7 +361,7 @@ class Migrate {
     name,
   ];
 
-  /// The `*.sql` files currently in [settings.migrationsPath], by name.
+  /// The migrations currently in [settings.migrationsPath], by file name.
   ///
   /// Empty when the directory does not exist yet, which is the first-run case.
   Set<String> _migrationFileNames() {
@@ -370,7 +370,7 @@ class Migrate {
     return {
       for (final entity in dir.listSync())
         if (entity is File &&
-            fs.path.extension(entity.path).toLowerCase() == '.sql')
+            isMigrationFileName(fs.path.basename(entity.path)))
           fs.path.basename(entity.path),
     };
   }
@@ -557,9 +557,7 @@ class Migrate {
     final sqlFiles = <File>[];
     for (final entity in migrationsDir.listSync()) {
       if (entity is! File) continue;
-      if (!fs.path.extension(entity.path).toLowerCase().endsWith('.sql')) {
-        continue;
-      }
+      if (!isMigrationFileName(fs.path.basename(entity.path))) continue;
       sqlFiles.add(entity);
     }
 
@@ -577,6 +575,20 @@ class Migrate {
     return migrations;
   }
 }
+
+/// Whether [fileName] is a migration raindrop wrote: its number, an
+/// underscore, a name, `.sql` -- `0003_add_posts.sql`, or with
+/// `migration_naming: timestamp` a 15-digit number.
+///
+/// Any other `.sql` in the directory is not a migration, and must not be run
+/// as one. The one seen in practice: `._0000_init.sql`, the AppleDouble file
+/// macOS writes beside a file copied to a volume without extended attributes
+/// (a USB stick, a network share, some archives). It holds file metadata, not
+/// SQL.
+bool isMigrationFileName(String fileName) =>
+    _migrationFileName.hasMatch(fileName);
+
+final _migrationFileName = RegExp(r'^\d+_.*\.sql$', caseSensitive: false);
 
 /// A stand-in for `stdout`/`stderr` that sends each line to `logger.debug`.
 ///
