@@ -46,6 +46,35 @@ The expiry settings live on your [auth operations](/operations/auth-operations).
 
 > **`login_notice` and `confirm_change_email` are templates only for now.** The server does not implement `email.send.loginNotice(...)`, `email.send.magicLink(...)` or `email.send.confirmEmailChange(...)`: each one sends nothing, and the server logs a warning once per process. The default `onSignIn` hook calls `loginNotice` for auth tables with an email column, so override `onSignIn` if you don't want that warning in your logs. To send either message today, call `email.send(Email(template: 'login_notice', ...))` yourself with the variables below.
 
+## Subject lines
+
+| Email | Zonai's subject | `EmailSubjects` field |
+| ----- | --------------- | --------------------- |
+| `otp_code` | `Your confirmation code` | `otp` |
+| `magic_link` | `Sign in` | `magicLink` |
+| `magic_link_sign_up` | `Create your <appName> account` | `magicLinkSignUp` |
+| `verify_email` | `Verify your email` | `verifyEmail` |
+| `password_reset` | `Reset Password` | `passwordReset` |
+| `admin_invite` | `You've been invited as an admin` | `adminInvite` |
+
+To use your own subject, set it in `EmailConfig.subjects`. Any you leave unset keep Zonai's:
+
+```dart in:expression
+EmailConfig(
+  host: const String.fromEnvironment('SMTP_HOST'),
+  port: 587,
+  username: const String.fromEnvironment('SMTP_USERNAME'),
+  password: const String.fromEnvironment('SMTP_PASSWORD'),
+  from: EmailAddress(address: 'no-reply@myapp.com', name: 'My App'),
+  subjects: EmailSubjects(
+    otp: 'Your My App sign-in code',
+    magicLink: 'Sign in to My App',
+  ),
+)
+```
+
+A subject is plain text, not a template, so write the app name into it yourself. These subjects apply wherever Zonai builds the email itself: the auth routes, the default hooks, and `email.send.*` in a worker. An email your code builds and sends with its own `subject:` keeps that subject. A sign-up without the `magic_link_sign_up` template gets the sign-in email, so it takes `magicLink`. The server refuses to start if a subject is empty or contains a line break.
+
 ## Variables
 
 Every template also receives **`appName`** (from `AppConfig`) and **`preheader`** (see [Preview text](#preview-text)) without you passing them. Anything you add in `variables:` is merged in as well.
