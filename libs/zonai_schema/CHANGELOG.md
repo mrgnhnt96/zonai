@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.1
 
 **A project sets the subject of each email Zonai sends on its own.**
 `EmailConfig.subjects` takes an `EmailSubjects`: `otp`, `magicLink`,
@@ -10,7 +10,10 @@ where Zonai builds the email: the auth routes, the default hooks and
 `email.send.*` from a worker. `AppConfig.validate` refuses a subject that is
 empty or holds a line break. The built-in email types take `subject: null`
 as "use the default", now named `defaultSubject` on each. Needs the zonai CLI
-that ships with it; an older CLI ignores `subjects`.
+0.18.0; an older CLI ignores `subjects`.
+
+**`cron.start` no longer waits for a reply the host never sends.** It starts
+the job and returns. Needs the zonai CLI 0.18.0, which is the first to run it.
 
 ## 0.11.0
 
@@ -23,7 +26,7 @@ the `privateKey` as `WebPushPrivateKey.file(path)` or `.inline(key)` (PEM or a
 base64url 32-byte scalar), and a `subject` (`mailto:` or `https:`).
 `hasWebPush` says whether it is set. `AppConfig.validate` refuses a
 half-configured `webPush`, and now accepts a push config whose only transport
-is Web Push. Delivered by the zonai CLI 0.17.0.
+is Web Push. Delivered by the zonai CLI 0.18.0.
 
 `DevicePlatform` gained a value, so a `switch` over it with no default no
 longer covers every case.

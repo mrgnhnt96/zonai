@@ -8,8 +8,19 @@ publish a version this file does not describe — see docs/releasing.md,
 Keep it to what somebody deciding whether to upgrade needs: what they can now
 do, and what stopped being broken. The commit list is already one click away.
 
-## 0.17.0
+## 0.18.0
 
+Includes everything planned for 0.17.0, which was never published.
+
+- **Set the subject of every email Zonai sends.** `EmailConfig.subjects` takes
+  your own line for the sign-in code, magic links, email verification, password
+  reset and admin invite. Any you leave unset keep Zonai's.
+- **`cron.start(name)` runs the job.** Called from a hook, an operation or
+  another cron job, it used to do nothing and say nothing.
+- **Only `<number>_<name>.sql` files run as migrations.** Any other `.sql` file
+  in the migrations directory used to run too, including macOS's `._` files,
+  and is now skipped with a warning. If you added one by hand, rename it.
+- **Magic-link emails carry a plain-text part.**
 - **Push reaches browsers and installed PWAs, with no Firebase.** A device row
   with platform `web` holds the browser's `PushSubscription` JSON, and
   `push.webPush` (a `WebPushConfig`: VAPID public key, private key, subject)
@@ -31,7 +42,7 @@ do, and what stopped being broken. The commit list is already one click away.
   is now documented.
 - **Cron and worker log lines reach `_log`**, not only lines logged inside a
   request.
-- **Upgrade `zonai_schema` to `^0.11.0` with the CLI** (and `zonai_client` to
+- **Upgrade `zonai_schema` to `^0.11.1` with the CLI** (and `zonai_client` to
   0.3.8, which allows it), then re-run `zonai compile`: the two fixes to
   creates and updates run in your worker. This CLI refuses a project on an
   older schema.
