@@ -198,10 +198,12 @@ extension _AnonymousX on ZonaiDb {
       ),
     ]);
 
+    final appConfig = await configResolver.resolve();
     courier.sendInBackground(
       SendOtpEmail(
         to: EmailAddress(address: address),
         table: table,
+        subject: appConfig.email?.subjects.otp,
         isResend: last != null,
         code: code,
         expiresIn: expiresIn,

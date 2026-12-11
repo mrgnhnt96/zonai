@@ -276,14 +276,9 @@ final class AppConfig {
       // password with no configured server has nowhere to go, so an absent
       // [email] stays absent.
       email: switch (email) {
-        final email? => EmailConfig(
-          host: email.host,
-          port: email.port,
+        final email? => email.withCredentials(
           username: pick('SMTP_USERNAME', email.username),
           password: pick('SMTP_PASSWORD', email.password),
-          from: email.from,
-          ssl: email.ssl,
-          allowInsecure: email.allowInsecure,
         ),
         null => null,
       },
@@ -322,6 +317,7 @@ final class AppConfig {
       if (email.username.isNotEmpty && email.password.isEmpty)
         'email.password is empty — set SMTP_PASSWORD in the server\'s '
             'environment',
+      ...email.subjects.errors(),
     ];
   }
 

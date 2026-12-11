@@ -48,6 +48,7 @@ AppConfig(
 | `from`     | `EmailAddress` | Yes      | Default sender. An `Email` can override it per message                               |
 | `ssl`      | `bool`         | No       | `true` = implicit TLS (port 465). `false` (the default) = STARTTLS (port 587)        |
 | `allowInsecure` | `bool`    | No       | Send over a connection with no TLS at all. Only for a local catcher; see [Testing Locally](/email/testing-locally) |
+| `subjects` | `EmailSubjects` | No     | Your subject for each built-in email. Any left unset keep Zonai's; see [Built-in Templates](/email/built-in-templates#subject-lines) |
 
 If `from.name` is null, the sender name falls back to `AppConfig.appName`.
 

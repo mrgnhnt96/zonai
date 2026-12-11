@@ -192,6 +192,7 @@ extension _InviteAdminX on ZonaiDb {
       SendAdminInviteEmail(
         to: EmailAddress(address: normalizedEmail),
         table: table,
+        subject: appConfig.email?.subjects.adminInvite,
         isResend: lastInvite != null,
         inviteUrl: inviteUrl,
         expiresIn: _adminInviteExpiresIn,

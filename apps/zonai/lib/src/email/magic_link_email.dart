@@ -17,12 +17,16 @@ const kMagicLinkSignUpTemplate = 'magic_link_sign_up';
 /// sign-in email exactly as before, rather than a send that fails on a
 /// missing file. A sign-in always gets the sign-in email.
 ///
+/// Each takes its subject from [subjects] when the project set one there
+/// ([EmailSubjects.magicLink], [EmailSubjects.magicLinkSignUp]).
+///
 /// Both carry the same variables and thread, so a resend threads onto the
 /// first email whichever template it used, and both carry a plain-text part
 /// (see [magicLinkPlainText]).
 Email magicLinkEmail({
   required AuthOperation operation,
   required String appName,
+  EmailSubjects? subjects,
   required EmailAddress to,
   required String table,
   required bool isResend,
@@ -33,6 +37,7 @@ Email magicLinkEmail({
 }) {
   final signIn = MagicLinkSignInEmail(
     appName: appName,
+    subject: subjects?.magicLink,
     to: to,
     table: table,
     isResend: isResend,
@@ -52,6 +57,7 @@ Email magicLinkEmail({
   return MagicLinkSignUpEmail.from(
     signIn,
     appName: appName,
+    subject: subjects?.magicLinkSignUp,
     magicLinkUrl: magicLinkUrl,
     expiresIn: expiresIn,
   );
@@ -90,6 +96,7 @@ String magicLinkPlainText({
 class MagicLinkSignInEmail extends SendMagicLinkEmail {
   MagicLinkSignInEmail({
     required String appName,
+    super.subject,
     required super.to,
     required super.table,
     required super.isResend,
@@ -115,15 +122,19 @@ class MagicLinkSignInEmail extends SendMagicLinkEmail {
 class MagicLinkSignUpEmail extends Email {
   /// Takes [signIn]'s recipient, thread and variables, and swaps the
   /// template, subject, preheader and plain-text part.
+  ///
+  /// The subject is [subject] when given, and "Create your <appName>
+  /// account" otherwise.
   MagicLinkSignUpEmail.from(
     SendMagicLinkEmail signIn, {
     required String appName,
+    String? subject,
     required String magicLinkUrl,
     required Duration expiresIn,
   }) : super(
          to: signIn.to,
          from: signIn.from,
-         subject: 'Create your $appName account',
+         subject: subject ?? 'Create your $appName account',
          template: kMagicLinkSignUpTemplate,
          preheader:
              'Your link to create your account expires in '

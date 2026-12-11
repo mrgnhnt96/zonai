@@ -78,6 +78,7 @@ extension _VerifyEmailX on ZonaiDb {
       SendVerifyEmailEmail(
         to: EmailAddress(address: email),
         table: table,
+        subject: appConfig.email?.subjects.verifyEmail,
         verificationUrl: '$domain?s=${Uri.encodeComponent(encodedToken)}',
         expiresIn: verifyEmail.expiresIn,
         variables: variables,

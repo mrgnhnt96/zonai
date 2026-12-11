@@ -170,18 +170,22 @@ class Email {
 }
 
 class SendOtpEmail extends Email {
+  /// The subject when none is given. Zonai's own sends pass the project's
+  /// `EmailConfig.subjects` entry, falling back to this.
+  static const defaultSubject = 'Your confirmation code';
+
   SendOtpEmail({
     required super.to,
     required String table,
     super.from,
     bool isResend = false,
-    String subject = 'Your confirmation code',
+    String? subject,
     required String code,
     required Duration expiresIn,
     Map<String, dynamic>? variables,
     String? preheader,
   }) : super(
-         subject: subject,
+         subject: subject ?? defaultSubject,
          template: 'otp_code',
          // Deliberately excludes the code itself: the preheader is what shows
          // on a locked phone, and a sign-in code does not belong there.
@@ -202,18 +206,22 @@ class SendOtpEmail extends Email {
 }
 
 class SendMagicLinkEmail extends Email {
+  /// The subject when none is given. Zonai's own sends pass the project's
+  /// `EmailConfig.subjects` entry, falling back to this.
+  static const defaultSubject = 'Sign in';
+
   SendMagicLinkEmail({
     required super.to,
     required String table,
     super.from,
-    String subject = 'Sign in',
+    String? subject,
     bool isResend = false,
     required Duration expiresIn,
     Map<String, dynamic>? variables,
     required String magicLinkUrl,
     String? preheader,
   }) : super(
-         subject: subject,
+         subject: subject ?? defaultSubject,
          template: 'magic_link',
          preheader:
              preheader ??
@@ -232,6 +240,10 @@ class SendMagicLinkEmail extends Email {
 }
 
 class SendVerifyEmailEmail extends Email {
+  /// The subject when none is given. Zonai's own sends pass the project's
+  /// `EmailConfig.subjects` entry, falling back to this.
+  static const defaultSubject = 'Verify your email';
+
   SendVerifyEmailEmail({
     required super.to,
     required String table,
@@ -239,10 +251,10 @@ class SendVerifyEmailEmail extends Email {
     required String verificationUrl,
     required Duration expiresIn,
     Map<String, dynamic>? variables,
-    String subject = 'Verify your email',
+    String? subject,
     String? preheader,
   }) : super(
-         subject: subject,
+         subject: subject ?? defaultSubject,
          template: 'verify_email',
          preheader:
              preheader ??
@@ -269,6 +281,10 @@ class SendVerifyEmailEmail extends Email {
 }
 
 class SendAdminInviteEmail extends Email {
+  /// The subject when none is given. Zonai's own sends pass the project's
+  /// `EmailConfig.subjects` entry, falling back to this.
+  static const defaultSubject = "You've been invited as an admin";
+
   SendAdminInviteEmail({
     required super.to,
     required String table,
@@ -278,10 +294,10 @@ class SendAdminInviteEmail extends Email {
     required Duration expiresIn,
     String? invitedByEmail,
     Map<String, dynamic>? variables,
-    String subject = "You've been invited as an admin",
+    String? subject,
     String? preheader,
   }) : super(
-         subject: subject,
+         subject: subject ?? defaultSubject,
          template: 'admin_invite',
          preheader:
              preheader ??
@@ -310,6 +326,10 @@ class SendAdminInviteEmail extends Email {
 }
 
 class SendResetPasswordEmail extends Email {
+  /// The subject when none is given. Zonai's own sends pass the project's
+  /// `EmailConfig.subjects` entry, falling back to this.
+  static const defaultSubject = 'Reset Password';
+
   SendResetPasswordEmail({
     required super.to,
     required String table,
@@ -318,10 +338,10 @@ class SendResetPasswordEmail extends Email {
     required Duration expiresIn,
     String? name,
     Map<String, dynamic>? variables,
-    String subject = 'Reset Password',
+    String? subject,
     String? preheader,
   }) : super(
-         subject: subject,
+         subject: subject ?? defaultSubject,
          template: 'password_reset',
          preheader:
              preheader ??

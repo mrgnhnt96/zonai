@@ -127,6 +127,7 @@ extension _MagicLinkX on ZonaiDb {
       magicLinkEmail(
         operation: operation,
         appName: appConfig.appName,
+        subjects: appConfig.email?.subjects,
         to: EmailAddress(address: payload.email),
         table: table,
         isResend: lastMagicLink != null,

@@ -206,6 +206,7 @@ void main() {
         password: 'compiled-password',
         from: EmailAddress(address: 'noreply@example.test', name: 'Example'),
         ssl: true,
+        subjects: EmailSubjects(otp: 'Your Mail code'),
       );
 
       AppConfig withEmail() => AppConfig(
@@ -237,6 +238,7 @@ void main() {
         expect(resolvedEmail.ssl, isTrue);
         expect(resolvedEmail.allowInsecure, isFalse);
         expect(resolvedEmail.from.toJson(), email.from.toJson());
+        expect(resolvedEmail.subjects.otp, 'Your Mail code');
       });
 
       test('an empty or whitespace value is ignored, not applied', () {

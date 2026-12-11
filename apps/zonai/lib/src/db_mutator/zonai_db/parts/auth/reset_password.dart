@@ -77,6 +77,7 @@ extension _ResetPasswordX on ZonaiDb {
       SendResetPasswordEmail(
         to: EmailAddress(address: payload.email),
         table: table,
+        subject: appConfig.email?.subjects.passwordReset,
         passwordResetUrl: '$domain?s=${Uri.encodeComponent(encodedToken)}',
         expiresIn: resetPassword.expiresIn,
       ),

@@ -361,7 +361,7 @@ class Migrate {
     name,
   ];
 
-  /// The `*.sql` files currently in [settings.migrationsPath], by name.
+  /// The migrations currently in [settings.migrationsPath], by file name.
   ///
   /// Empty when the directory does not exist yet, which is the first-run case.
   Set<String> _migrationFileNames() {
@@ -370,7 +370,7 @@ class Migrate {
     return {
       for (final entity in dir.listSync())
         if (entity is File &&
-            fs.path.extension(entity.path).toLowerCase() == '.sql')
+            isMigrationFileName(fs.path.basename(entity.path)))
           fs.path.basename(entity.path),
     };
   }
@@ -555,12 +555,27 @@ class Migrate {
     }
 
     final sqlFiles = <File>[];
+    final skipped = <String>[];
     for (final entity in migrationsDir.listSync()) {
       if (entity is! File) continue;
-      if (!fs.path.extension(entity.path).toLowerCase().endsWith('.sql')) {
-        continue;
+      final name = fs.path.basename(entity.path);
+      if (isMigrationFileName(name)) {
+        sqlFiles.add(entity);
+      } else if (fs.path.extension(name).toLowerCase() == '.sql' &&
+          !name.startsWith('._')) {
+        skipped.add(name);
       }
-      sqlFiles.add(entity);
+    }
+
+    // Before migrations were matched by name, any `.sql` here ran. One a
+    // person put here by hand would now be skipped, so say so. AppleDouble
+    // `._` files are never SQL and are left out of the warning.
+    if (skipped.isNotEmpty) {
+      logger.warn(
+        'Not running ${(skipped..sort()).join(', ')} in '
+        '${settings.migrationsPath}: a migration is named '
+        '<number>_<name>.sql, such as 0003_add_posts.sql.',
+      );
     }
 
     sqlFiles.sort(
@@ -577,6 +592,20 @@ class Migrate {
     return migrations;
   }
 }
+
+/// Whether [fileName] is a migration raindrop wrote: its number, an
+/// underscore, a name, `.sql` -- `0003_add_posts.sql`, or with
+/// `migration_naming: timestamp` a 15-digit number.
+///
+/// Any other `.sql` in the directory is not a migration, and must not be run
+/// as one. The one seen in practice: `._0000_init.sql`, the AppleDouble file
+/// macOS writes beside a file copied to a volume without extended attributes
+/// (a USB stick, a network share, some archives). It holds file metadata, not
+/// SQL.
+bool isMigrationFileName(String fileName) =>
+    _migrationFileName.hasMatch(fileName);
+
+final _migrationFileName = RegExp(r'^\d+_.*\.sql$', caseSensitive: false);
 
 /// A stand-in for `stdout`/`stderr` that sends each line to `logger.debug`.
 ///
