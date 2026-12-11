@@ -285,7 +285,9 @@ class MessageHandler<R extends Request> {
         _msgProvider.overrideWith(() => _Msg(reply, sendRequest)),
         _cronProvider.overrideWith(
           () => _Cron((name) {
-            sendRequest(RunCronJobRequest(name: name));
+            // The host starts the job and does not answer: the job may take
+            // minutes, and `cron.start` returns at once.
+            sendRequest(RunCronJobRequest(name: name), expectResponse: false);
           }),
         ),
       },

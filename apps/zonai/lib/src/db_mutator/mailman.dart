@@ -19,7 +19,10 @@ import 'package:zonai/src/messengers/rate_limit_mailman.dart';
 import 'package:zonai/src/messengers/rules_mailman.dart';
 import 'package:zonai/src/messengers/webhook_mailman.dart';
 import 'package:zonai/src/push/push_caller.dart';
+import 'package:zonai_schema/src/handlers/cron/cron_request.dart'
+    show RunCronJobRequest;
 import 'package:zonai_schema/src/handlers/messages/ipc_codec.dart';
+import 'package:zonai_schema/src/types/cron_jwt.dart';
 import 'package:zonai_schema/src/types/built_in_emails.dart';
 import 'package:zonai_schema/src/handlers/messages/message_handler.dart'
     hide logger;
@@ -1093,6 +1096,8 @@ class Mailman<S extends Request, R extends Response> {
             courier.sendInBackground(request.email);
           case final SendBuiltInEmailRequest request:
             _sendBuiltInEmail(request);
+          case final RunCronJobRequest request:
+            _startCronJob(request);
           case final MutationRequest mutation:
             (_pendingMutations[mutation.parent.id] ??= []).add(mutation);
 
@@ -1106,6 +1111,40 @@ class Mailman<S extends Request, R extends Response> {
           '$pathRaw',
         );
     }
+  }
+
+  /// Runs the cron a worker asked for with `cron.start(name)`, from an
+  /// extension hook, an operation or another cron job.
+  ///
+  /// This used to fall through to [_handleRequest], which only knew the
+  /// request when this mailman was the cron worker's -- and that one refuses
+  /// it. Everywhere else, the worker was answered "Invalid worker request" and
+  /// the job never ran.
+  ///
+  /// The job runs as [CronJwt], the same as a scheduled run: server code
+  /// asked for it, not a caller. Like the email sends above, nothing waits on
+  /// it -- `cron.start` returns at once -- so a failure is logged here.
+  void _startCronJob(RunCronJobRequest request) {
+    final name = request.name;
+    unawaited(
+      zonaiDB
+          .runCronJob(jwt: CronJwt(), name: name)
+          .then((result) {
+            if (!result.ok) {
+              logger.error(
+                '$_prefix: cron "$name" started by cron.start failed: '
+                '${result.error}',
+              );
+            }
+          })
+          .catchError((Object error, StackTrace stack) {
+            logger.error(
+              '$_prefix: Failed to run cron "$name" started by cron.start',
+              error,
+              stack,
+            );
+          }),
+    );
   }
 
   /// Built-in email kinds already warned about as unimplemented -- static, so

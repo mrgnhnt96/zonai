@@ -37,6 +37,20 @@ Both routes take an admin JWT, or an API token whose scope names the job (`--cro
 
 If `run()` throws, the request fails with `500`, and if no job has that `name`, with `404`. Either way the body is the same shape with `"ok": false` and an `"error"`; writes the job made before it threw are still committed and counted.
 
+## From Server Code
+
+An extension hook, an operation or another cron job can start a job with `cron.start(name)`:
+
+```dart in:extension-user
+@override
+Future<void> afterCreateSuccess(User row, Jwt? jwt) async {
+  // Rebuild the directory now rather than at its next tick.
+  cron.start('rebuild-directory');
+}
+```
+
+`cron.start` returns at once. It does not wait for the job or say how it went. The job runs as `CronJwt`, the same as a scheduled run, whoever made the request that ran the hook. If it fails, or no job has that `name`, the server logs an error.
+
 ## When to Use
 
 - Testing a new job before its first scheduled run
