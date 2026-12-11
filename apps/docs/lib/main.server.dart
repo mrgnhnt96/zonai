@@ -50,6 +50,7 @@ void main() {
               'python',
               'kotlin',
               'javascript',
+              'js',
               'java',
               'go',
               'css',

@@ -269,6 +269,13 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential autoconf automake libtool m4 pkg-config
 
+      # Whatever the download above found: a cache whose stamp is stale is only
+      # refused inside `Build zonai`, which then builds from source.
+      - name: Work around Dart 3.14.0 relative-exec bug (macOS x64)
+        if: runner.os == 'macOS' && matrix.dart_architecture == 'x64'
+        shell: bash
+        run: bash tool/ci/sodium_configure_shim.sh
+
       - name: Build zonai
         shell: bash
         env:
