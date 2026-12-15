@@ -144,6 +144,14 @@ abstract base class TableOperations<S extends rd.Schema<R>, R>
           updateables.add(
             UpdateableColumn(column, rd.SQL([column, const rd.RawSQL('+'), 1])),
           );
+        case SequenceTransformer():
+          // Every update, like a revision: a sync cursor paging by sequence
+          // must see any write to the row again. Inserts take the same value
+          // through [_assignSequences].
+          inferredColumns.add(column.name);
+          updateables.add(
+            UpdateableColumn(column, SequenceTransformer.nextValue(column)),
+          );
         case final UpdatedWhenTransformer t:
           inferredColumns.add(column.name);
           watchedUpdateColumns.add((column, t));
@@ -256,13 +264,15 @@ abstract base class TableOperations<S extends rd.Schema<R>, R>
   }
 
   /// Refuses [columns] that name a column the server maintains (a
-  /// `$.revision`). Skipping them silently -- what happens to `updatedAt` --
+  /// `$.revision` or a `$.sequence`). Skipping them silently -- what happens to `updatedAt` --
   /// leaves a client believing it set a value it did not, which for a
   /// revision is the difference between a conflict detected and one missed.
   void _refuseServerManagedWrites(Iterable<String> columns) {
     for (final name in columns) {
       for (final column in table.columns) {
-        if (column.name == name && column.transformer is RevisionTransformer) {
+        if (column.name == name &&
+            (column.transformer is RevisionTransformer ||
+                column.transformer is SequenceTransformer)) {
           throw ServerManagedColumnWriteException(
             table: table.name,
             columnName: name,
@@ -270,6 +280,40 @@ abstract base class TableOperations<S extends rd.Schema<R>, R>
         }
       }
     }
+  }
+
+  /// [query], with every `$.sequence` column of this table assigned its next
+  /// value in the `INSERT` it renders.
+  ///
+  /// The value is the subquery [SequenceTransformer.nextValue], which raindrop
+  /// renders inline when a column encodes to it. A sequence column encodes to
+  /// it only inside [SequenceTransformer.assigning], so this wraps the insert
+  /// body's rendering in that and nothing else: a `WHERE seq > 5` elsewhere
+  /// must still bind `5`.
+  ///
+  /// Applied here, to the compiled query, rather than in [insert] and
+  /// [insertMany]: those return builders an app's override can rebuild, and
+  /// whatever it returns is what this receives. So an override keeps the
+  /// sequence whether or not it calls through, and whatever value its rows
+  /// carry for the column is replaced.
+  Query<dynamic> _assignSequences(Query<dynamic> query) {
+    final body = query.clauses[InsertSlot.body];
+    if (body is! InsertBodyClause || body.into.name != table.name) {
+      return query;
+    }
+    final assignments = <SequenceTransformer, rd.SQL>{
+      for (final column in table.columns)
+        if (column.transformer case final SequenceTransformer transformer)
+          transformer: SequenceTransformer.nextValue(column),
+    };
+    if (assignments.isEmpty) return query;
+    return Query<dynamic>(
+      shape: query.shape,
+      clauses: {
+        ...query.clauses,
+        InsertSlot.body: _SequenceAssigningClause(body, assignments),
+      },
+    );
   }
 
   /// `now`, encoded the way [UpdateableColumn] expects, for a server-managed
@@ -719,15 +763,17 @@ abstract base class TableOperations<S extends rd.Schema<R>, R>
       CountOperationRequest(:final where) => count(where: where).compiled(),
       CreateOperationRequest(:final object) => () {
         _refuseServerManagedWrites(object.keys);
-        return insert(object).compiled();
+        return _assignSequences(insert(object).compiled());
       }(),
       CreateManyOperationRequest(:final objects) => () {
         for (final object in objects) {
           _refuseServerManagedWrites(object.keys);
         }
-        return insertMany([
-          for (final object in objects) table.safeCreate(object),
-        ]).compiled();
+        return _assignSequences(
+          insertMany([
+            for (final object in objects) table.safeCreate(object),
+          ]).compiled(),
+        );
       }(),
       UpdateOperationRequest(:final where, :final updates) => update(
         updates,
@@ -764,6 +810,19 @@ abstract base class TableOperations<S extends rd.Schema<R>, R>
       ),
     };
   }
+}
+
+/// Renders [_inner] with [_assignments] in force; see
+/// [TableOperations._assignSequences].
+final class _SequenceAssigningClause extends Clause {
+  const _SequenceAssigningClause(this._inner, this._assignments);
+
+  final Clause _inner;
+  final Map<SequenceTransformer, rd.SQL> _assignments;
+
+  @override
+  String render(RenderContext context) =>
+      SequenceTransformer.assigning(_assignments, () => _inner.render(context));
 }
 
 final class _CountColumn extends rd.Expression<int> {
