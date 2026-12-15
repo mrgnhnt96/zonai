@@ -82,7 +82,7 @@ class _Get {
             includeSecrets: includeSecrets,
           );
 
-          return result?.single;
+          return result?.firstOrNull;
         };
   }
 
@@ -90,7 +90,9 @@ class _Get {
   ///
   /// `includeSecrets: true` keeps `$.secret` column values in the rows, for a
   /// value only server code may read, such as a token a client wrote. A
-  /// `$.password` hash is never returned. Rules still apply as `jwt`.
+  /// `$.password` hash is never returned, and neither is a framework table's
+  /// secret (`_api_tokens`, `_anonymous_credentials`). Rules still apply as
+  /// `jwt`.
   late final _GetManyRecords many;
 
   /// The first row [many] would return, or null. Takes the same
