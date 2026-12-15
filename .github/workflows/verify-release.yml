@@ -627,7 +627,15 @@ jobs:
             --repo "${GITHUB_REPOSITORY}" \
             --pattern "${{ matrix.artifact_name }}.zip" \
             --dir build/old/
-          unzip -o "build/old/${{ matrix.artifact_name }}.zip" -d build/old/
+          # The Windows image has no `unzip` (Test run 48848639664 died here
+          # with exit 127, blocking 0.18.0); it ships bsdtar, which reads
+          # .zip. GNU tar on ubuntu cannot, so prefer unzip where it exists.
+          archive="build/old/${{ matrix.artifact_name }}.zip"
+          if command -v unzip >/dev/null 2>&1; then
+            unzip -o "${archive}" -d build/old/
+          else
+            tar -xf "${archive}" -C build/old/
+          fi
           if [[ "${{ matrix.executable_name }}" != *.exe ]]; then
             chmod +x "build/old/${{ matrix.executable_name }}"
           fi
