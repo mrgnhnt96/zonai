@@ -15,6 +15,10 @@ import 'package:zonai_logger/zonai_logger.dart';
 import 'package:zonai_schema/src/handlers/extensions/db_extensions.dart';
 import 'package:zonai_schema/src/handlers/operations/db_operations.dart';
 import 'package:zonai_schema/src/handlers/rules/db_rules.dart';
+import 'package:zonai_schema/src/internal/operations/api_token_operations.dart';
+import 'package:zonai_schema/src/internal/rules/api_token_row_rules.dart';
+import 'package:zonai_schema/src/internal/rules/api_token_table_rules.dart';
+import 'package:zonai_schema/src/internal/tables/api_token_table.dart';
 import 'package:zonai_schema/zonai_schema.dart' hide logger, Table;
 import 'package:zonai_schema/zonai_schema.dart' as schema show Table;
 
@@ -59,11 +63,18 @@ void main() {
 
   setUp(() {
     HostWorkerRegistries.operations = DbOperations(
-      operations: [_ChargeOperations()],
-      tables: [_charges],
+      operations: [_ChargeOperations(), ApiTokenOperations()],
+      tables: [_charges, apiTokens],
     );
     HostWorkerRegistries.rules = DbRules(
-      rules: [_ChargeTableRules(), _ChargeRowRules()],
+      rules: [
+        _ChargeTableRules(),
+        _ChargeRowRules(),
+        // The framework's own rules for `_api_tokens`, as an app's generated
+        // registry carries them: an admin may read the table.
+        ApiTokenTableRules(),
+        ApiTokenRowRules(),
+      ],
     );
     HostWorkerRegistries.extensions = DbExtensions(extensions: []);
   });
@@ -87,6 +98,14 @@ void main() {
           await sql.execute(
             'INSERT INTO "charges" ("id", "note", "token", "pin") '
             "VALUES ('chg_1', 'first', 'tok_live_1', 'argon2-hash')",
+          );
+          // A framework table with a `$.secret` column an admin may read.
+          await sql.execute('DELETE FROM "_api_tokens"');
+          await sql.execute(
+            'INSERT INTO "_api_tokens" ("id", "name", "token_hash", '
+            '"token_prefix", "scope", "claims", "created_at", "created_by") '
+            "VALUES ('1_pat', 'ci', 'sha256-of-token', 'zonai_ab', '{}', "
+            "'{}', 0, 'usr_1')",
           );
           await body(db);
         } finally {
@@ -150,6 +169,22 @@ void main() {
       expect(row['note'], 'first');
       expect(row.containsKey('token'), isFalse);
       expect(row.containsKey('pin'), isFalse);
+    });
+  });
+
+  test('includeSecrets never returns a framework table\'s secret', () async {
+    // `_api_tokens` lets an admin read it, a `CronJwt` is an admin, and
+    // `token_hash` is a `\$.secret` column. The opt-in is for the app's own
+    // secrets: on a framework table it is ignored.
+    await run((db) async {
+      final page = await db.list(
+        '_api_tokens',
+        ListWithJwtPayload(userJwt: CronJwt(), includeSecrets: true),
+      );
+      final row = page.items.single;
+
+      expect(row['name'], 'ci');
+      expect(row.containsKey('token_hash'), isFalse);
     });
   });
 
