@@ -67,6 +67,7 @@ Each column maps a Dart type to a SQLite type:
 | `$.createdAt(...)` | `DateTime` | INTEGER NOT NULL (auto-set) |
 | `$.updatedAt(...)` | `DateTime` or `DateTime?` | INTEGER, NOT NULL when non-nullable (auto-updated) |
 | `$.revision(...)` | `int` | INTEGER NOT NULL DEFAULT 0 (auto-incremented) |
+| `$.sequence(...)` | `int` | INTEGER NOT NULL DEFAULT 0 (set on every write, in commit order) |
 
 A column is nullable when the accessor you hand the builder returns a nullable type — there is no `isNullable` argument. `$.text('bio', (s) => s.bio)` is a `TextColumn` when `bio` is a `String` and a `ColumnType<String?>` when it is a `String?`.
 
@@ -115,6 +116,83 @@ What the revision does not see:
 
 - **A custom operation that writes with raindrop directly.** The increment is part of `TableOperations.update(...)`. A `custom` override that builds its own statement with `db.update(...)` skips it, and skips `updatedAt` too. Build the write with `update(updates, where: ...)` instead, and it gets both.
 - **A row deleted and created again with the same id.** The new row starts at `0`. A client that remembers revision `0` of the old row can't tell the two apart, so a sync that allows reused ids should key on something besides the revision, such as `createdAt`.
+
+## Sequences
+
+`$.sequence(...)` is a cursor to sync by. Every create and every update sets it to one more than the highest value in the table, computed inside the statement that writes the row. SQLite commits one write at a time, so the value follows **commit order**: a write that commits after another never gets a lower sequence. That holds under several HTTP workers too, because they still share one SQLite writer.
+
+The values are unique **per statement, not per row**. Every row one `createMany`, or one update matching several rows, writes gets the same value. Page by `(seq, id)` rather than `seq` alone, so rows that share a value are neither skipped nor repeated.
+
+Declare an index on it beside the column. Zonai doesn't add one. Without it, every write scans the whole table to find the highest value, and so does every page a reader asks for. An index on `(seq, id)` serves both:
+
+```dart in:project-file
+final class Task {
+  const Task({required this.id, required this.title, required this.seq});
+
+  final TasksId id;
+  final String title;
+  final int seq;
+}
+
+final class TaskTable extends Table<Task> {
+  TaskTable(super.$)
+    : id = $.id(
+        'id',
+        (s) => s.id,
+        fromString: TasksId.new,
+        generate: TasksId.generate,
+      ),
+      title = $.text('title', (s) => s.title),
+      seq = $.sequence('seq', (s) => s.seq);
+
+  @override
+  Task fromRow(RowReader read) =>
+      Task(id: read(id), title: read(title), seq: read(seq));
+
+  final IdColumn<TasksId> id;
+  final TextColumn title;
+  final ColumnType<int> seq;
+}
+
+final tasks = table('tasks', TaskTable.new, (t) {
+  index('tasks_seq_id_index').on(t.seq, t.id);
+});
+```
+
+A client that remembers the last `(seq, id)` it saw asks for what came after it. Because a later commit never gets a lower sequence, a row written while the client was paging still turns up on a later page. It isn't missed:
+
+```dart in:client
+var cursor = (seq: 0, id: '');
+while (true) {
+  final page = await client.db.list(
+    body: ListBody(
+      table: 'tasks',
+      where: Or([
+        Gt('seq', cursor.seq),
+        And([Eq('seq', cursor.seq), Gt('id', cursor.id)]),
+      ]),
+      orderBy: const [
+        OrderByTerm(column: 'seq'),
+        OrderByTerm(column: 'id'),
+      ],
+      limit: 100,
+    ),
+    fromJson: (row) => row,
+  );
+  if (page.items.isEmpty) break;
+  final last = page.items.last;
+  cursor = (seq: last['seq']! as int, id: last['id']! as String);
+}
+```
+
+An updated row moves to the end with a new sequence, so a cursor sees its latest state. Start a new client at `0`: no row has a lower value.
+
+Like a revision, a create or update that sets the sequence itself is **refused with a `400`**. The column is `INTEGER NOT NULL DEFAULT 0`, so adding it to a table that already has rows gives them all `0`. They come first, at `(0, id)`, until they are next written. The admin dashboard shows it read-only.
+
+What the sequence does not see:
+
+- **A custom operation that writes with raindrop directly.** The value is assigned in `TableOperations`' create and update. A `custom` override that builds its own statement with `db.update(...)` skips it. An `insert` override still gets it, whatever it puts in the row.
+- **Deletes.** A deleted row leaves nothing behind to page past. A sync that has to see deletions needs a soft delete: an update that marks the row, which moves it forward like any other update.
 
 ## Indexes
 
