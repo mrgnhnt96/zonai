@@ -2,6 +2,7 @@ import 'package:zonai_schema/gen/raindrop/raindrop/raindrop.dart' as rd;
 import 'package:zonai_schema/src/column_types/created_at_column.dart';
 import 'package:zonai_schema/src/column_types/create_primary_key.dart';
 import 'package:zonai_schema/src/column_types/revision_column.dart';
+import 'package:zonai_schema/src/column_types/sequence_column.dart';
 import 'package:zonai_schema/src/column_types/updated_at_column.dart';
 import 'package:zonai_schema/src/payloads/parse_body.dart';
 import 'package:zonai_schema/src/transformers/secret_transformer.dart';
@@ -62,6 +63,15 @@ extension TableExtensions<S extends rd.Schema<R>, R> on rd.TableMeta<S, R> {
         // it carries: a client that SENDS one is refused before it gets here
         // -- see `TableOperations` -- and this is the second line.
         case RevisionTransformer():
+          if (stored) {
+            mutable[column.name] ??= 0;
+          } else {
+            mutable[column.name] = 0;
+          }
+        // A sequence, likewise an integer. The value inserted is not this one:
+        // `TableOperations` renders the insert so the database assigns it.
+        // This only gives the row the rules see a value of the right type.
+        case SequenceTransformer():
           if (stored) {
             mutable[column.name] ??= 0;
           } else {

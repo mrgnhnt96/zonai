@@ -197,8 +197,9 @@ final class CustomOperationRequiresWhereException extends SchemaException {
 }
 
 /// A create or update tried to set a column the server maintains itself -- a
-/// `$.revision`. Refused rather than ignored: a client that believes it wrote
-/// the value is the one that most needs to be told it did not.
+/// `$.revision` or a `$.sequence`. Refused rather than ignored: a client that
+/// believes it wrote the value is the one that most needs to be told it did
+/// not.
 final class ServerManagedColumnWriteException extends SchemaException {
   const ServerManagedColumnWriteException({
     required this.table,

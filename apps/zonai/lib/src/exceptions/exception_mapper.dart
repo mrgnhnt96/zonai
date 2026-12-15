@@ -131,7 +131,8 @@ SchemaException? tryParseSchemaException(String message) {
   }
 
   // Thrown inside the operations worker (`TableOperations`) when a create or
-  // update names a `$.revision` column, so it arrives here as message text too.
+  // update names a `$.revision` or `$.sequence` column, so it arrives here as
+  // message text too.
   // A 400: the request asked for something the server does itself.
   final serverManagedWrite = RegExp(
     r'Column "([^"]+)" on "([^"]+)" is maintained by the server',

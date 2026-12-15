@@ -461,13 +461,33 @@ class InsertBodyClause extends Clause {
 
     final tuples = <String>[];
     for (final row in encoded) {
-      final placeholders = [for (final i in included) context.param(row[i])];
+      final placeholders = [
+        for (final i in included) _renderValue(context, row[i]),
+      ];
       tuples.add('(${placeholders.join(', ')})');
     }
 
     return '''
 INTO ${TableClause(into).render(context)} (${sqlColumns.join(', ')}) VALUES ${tuples.join(', ')}''';
   }
+
+  /// Renders one encoded column value.
+  ///
+  /// An [Expression] (a [Subquery] included) or a [SQL] fragment renders
+  /// inline, through the same [ExpressionClause] path `UPDATE ... SET` uses
+  /// (see [UpdateSetClause]), so a value such as
+  /// `(SELECT COALESCE(MAX(seq), 0) + 1 FROM t)` is evaluated by the database
+  /// rather than bound. Its own bind values keep their place in row order.
+  ///
+  /// Every other value is bound exactly as before. It does not go through
+  /// [ExpressionClause]: that would render a [List] value as a `(...)` tuple.
+  static String _renderValue(RenderContext context, Object? value) =>
+      switch (value) {
+        Expression<dynamic>() ||
+        SQL() =>
+          ExpressionClause(SQL([value]), singleTable: true).render(context),
+        _ => context.param(value),
+      };
 }
 
 /// Renders a whole [Query], every clause in weight order, into the context
