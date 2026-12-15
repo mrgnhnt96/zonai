@@ -11,6 +11,7 @@ final class Note {
     required this.ownerId,
     required this.createdAt,
     required this.rev,
+    required this.seq,
     this.updatedAt,
   });
 
@@ -20,6 +21,7 @@ final class Note {
   final DateTime createdAt;
   final DateTime? updatedAt;
   final int rev;
+  final int seq;
 }
 
 final class NoteTable extends Table<Note> {
@@ -34,7 +36,8 @@ final class NoteTable extends Table<Note> {
       ownerId = $.text('owner_id', (s) => s.ownerId),
       createdAt = $.createdAt('created_at', (s) => s.createdAt),
       updatedAt = $.updatedAt('updated_at', (s) => s.updatedAt),
-      rev = $.revision('rev', (s) => s.rev);
+      rev = $.revision('rev', (s) => s.rev),
+      seq = $.sequence('seq', (s) => s.seq);
 
   @override
   Note fromRow(RowReader read) {
@@ -45,6 +48,7 @@ final class NoteTable extends Table<Note> {
       createdAt: read(createdAt),
       updatedAt: read(updatedAt),
       rev: read(rev),
+      seq: read(seq),
     );
   }
 
@@ -54,6 +58,7 @@ final class NoteTable extends Table<Note> {
   final DateTimeColumn createdAt;
   final ColumnType<DateTime?> updatedAt;
   final ColumnType<int> rev;
+  final ColumnType<int> seq;
 }
 
 final notes = table('notes', NoteTable.new);
