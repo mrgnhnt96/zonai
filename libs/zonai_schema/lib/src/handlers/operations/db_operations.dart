@@ -511,12 +511,16 @@ class DbOperations {
     final columns = ops.table.columns;
     final photoColumns = <String>[];
     final secretColumns = <String>[];
+    final readableSecretColumns = <String>[];
     for (final column in columns) {
       switch (column.transformer) {
         case PhotoTransformer():
           photoColumns.add(column.name);
         case PhotosTransformer():
           photoColumns.add(column.name);
+        case SecretTextTransformer():
+          secretColumns.add(column.name);
+          readableSecretColumns.add(column.name);
         case SecretTransformer():
           secretColumns.add(column.name);
         case _:
@@ -538,6 +542,7 @@ class DbOperations {
       objects: sanitized,
       photoColumns: photoColumns,
       secretColumns: secretColumns,
+      readableSecretColumns: readableSecretColumns,
     );
   }
 

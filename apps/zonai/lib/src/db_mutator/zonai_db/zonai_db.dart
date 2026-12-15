@@ -266,7 +266,14 @@ class ZonaiDb {
   _tableAccessCache = {};
   final Map<String, bool> _skipRowChecks = {};
   final Map<String, PerformOperationResponse> _operationCache = {};
-  final Map<String, ({List<String> secretColumns, List<String> photoColumns})>
+  final Map<
+    String,
+    ({
+      List<String> secretColumns,
+      List<String> readableSecretColumns,
+      List<String> photoColumns,
+    })
+  >
   _sanitizeMetaCache = {};
   final Map<String, String?> _columnNameCache = {};
 

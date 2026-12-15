@@ -120,9 +120,15 @@ class ListWithJwtPayload extends ListPayload implements FullJwtPayload {
     super.offset,
     super.orderBy,
     super.groupBy,
+    this.includeSecrets = false,
   });
 
   final Jwt? userJwt;
+
+  /// Keep `$.secret` values in the rows -- a worker's
+  /// `get(..., includeSecrets: true)`. Only the mailman builds this payload,
+  /// from a worker's request; no HTTP route can set it.
+  final bool includeSecrets;
   @override
   String? get jwt =>
       throw Exception('$ListWithJwtPayload does not support jwt');

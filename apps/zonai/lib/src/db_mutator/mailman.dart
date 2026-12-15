@@ -612,6 +612,7 @@ class Mailman<S extends Request, R extends Response> {
           limit: request.limit,
           offset: request.offset,
           userJwt: request.jwt,
+          includeSecrets: request.includeSecrets,
         ),
       );
 

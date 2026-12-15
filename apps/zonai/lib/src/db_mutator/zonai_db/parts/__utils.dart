@@ -845,27 +845,50 @@ extension UtilsX on ZonaiDb {
   /// The metadata round trip below still passes `preserveSecrets: true`, but it
   /// sends an empty object: it asks which columns are secret, it does not ask
   /// for their values.
+  ///
+  /// [keepReadableSecrets] is server code's opt-in (a worker's
+  /// `get(..., includeSecrets: true)`): `$.secret` values stay, and every other
+  /// secret column, a password hash above all, is still stripped.
+  ///
+  /// The opt-in is ignored on a framework table. `_api_tokens.token_hash` and
+  /// `_anonymous_credentials.secret_hash` are `$.secret` columns whose tables
+  /// an admin may read, and a cron job's `CronJwt` is an admin: honoring the
+  /// flag there would hand server code every credential hash. Those values
+  /// are the framework's, not the app's, so no `get` ever returns them.
   Future<List<Map<String, Object?>>> _sanitizeRows(
     String table,
     List<Map<String, Object?>> rows, {
     Jwt? jwt,
+    bool keepReadableSecrets = false,
   }) async {
     if (rows.isEmpty) {
       return const [];
     }
 
     final meta = await _sanitizeMetaFor(table);
+    final strip = {...meta.secretColumns}
+      ..removeAll(
+        keepReadableSecrets && !InternalDbArtifacts.tableNames.contains(table)
+            ? meta.readableSecretColumns
+            : const [],
+      );
     final cleaned = <Map<String, Object?>>[
       for (final row in rows)
         {
           for (final MapEntry(:key, :value) in row.entries)
-            if (!meta.secretColumns.contains(key)) key: value,
+            if (!strip.contains(key)) key: value,
         },
     ];
     return _resolvePhotoFields(cleaned, meta.photoColumns);
   }
 
-  Future<({List<String> secretColumns, List<String> photoColumns})>
+  Future<
+    ({
+      List<String> secretColumns,
+      List<String> readableSecretColumns,
+      List<String> photoColumns,
+    })
+  >
   _sanitizeMetaFor(String table) async {
     final cached = _sanitizeMetaCache[table];
     if (cached != null) return cached;
@@ -880,6 +903,7 @@ extension UtilsX on ZonaiDb {
     );
     return _sanitizeMetaCache[table] = (
       secretColumns: response.secretColumns,
+      readableSecretColumns: response.readableSecretColumns,
       photoColumns: response.photoColumns,
     );
   }
