@@ -61,4 +61,8 @@ final class NoteTable extends Table<Note> {
   final ColumnType<int> seq;
 }
 
-final notes = table('notes', NoteTable.new);
+final notes = table('notes', NoteTable.new, (t) {
+  // What `$.sequence` asks for: the writes' MAX(seq) and a reader paging by
+  // (seq, id) both use it.
+  index('notes_seq_id_index').on(t.seq, t.id);
+});

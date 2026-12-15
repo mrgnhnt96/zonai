@@ -23,6 +23,16 @@ extension SequenceColumnDefinition<S> on SchemaBuilder<S> {
   ///
   /// `INTEGER NOT NULL DEFAULT 0`, so adding it to a table that already has
   /// rows migrates them to `0`, before every value the server assigns.
+  ///
+  /// No index comes with it; declare one beside it. Without it, every write
+  /// scans the table for the largest value, and so does every page a reader
+  /// asks for. One on the sequence and the primary key serves both:
+  ///
+  /// ```dart
+  /// final tasks = table('tasks', TaskTable.new, (t) {
+  ///   index('tasks_seq_id_index').on(t.seq, t.id);
+  /// });
+  /// ```
   ColumnType<int> sequence(String name, Field<S, int> field) {
     return custom<int, Object, int>(
       name,

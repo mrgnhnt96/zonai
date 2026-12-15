@@ -218,6 +218,17 @@ void main() {
             seq: row['seq'] as int,
           ),
       ];
+      // The fixture declares the (seq, id) index `$.sequence` asks for, and
+      // the value each write computes is read through it, not a table scan.
+      final plan = db
+          .select(
+            'EXPLAIN QUERY PLAN '
+            'SELECT COALESCE(MAX("seq"), 0) + 1 FROM "notes"',
+          )
+          .map((row) => row['detail'])
+          .join('\n');
+      expect(plan, contains('notes_seq_id_index'));
+
       final finalSeqs = {
         for (final row in db.select('SELECT id, seq FROM notes'))
           row['id'] as String: row['seq'] as int,
