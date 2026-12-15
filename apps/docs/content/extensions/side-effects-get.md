@@ -82,6 +82,7 @@ final token = request?['processor_token'] as String?;
 - **Only server code can ask.** The flag travels from your hook or cron job to the server over the worker channel. No HTTP request can set it.
 - **Rules still apply.** The read is checked as the hook's JWT (in a cron job, `CronJwt`), the same as without the flag.
 - **A `$.password` column is never returned,** with or without the flag. It holds a hash, which server code has no use for.
+- **A framework table's secrets are never returned.** The flag is for your own tables. On a built-in table such as `_api_tokens` or `_anonymous_credentials` it is ignored, and their credential hashes stay stripped.
 - **You still can't filter on a secret column.** Look the row up by another column, as above.
 - **Whatever you return reaches the client.** Don't put the value in an operation's response or a hook's error message.
 

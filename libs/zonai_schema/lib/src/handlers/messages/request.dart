@@ -144,11 +144,15 @@ final class GetRecordRequest extends Request {
   final int? limit;
   final int? offset;
 
-  /// Keeps secret columns (`$.secret`, `$.password`) in the returned rows.
+  /// Keeps `$.secret` column values in the returned rows.
+  ///
+  /// A `$.password` hash is stripped with or without it, and so is every
+  /// secret column of a framework table (`_api_tokens`,
+  /// `_anonymous_credentials`, ...): the host ignores the flag there.
   ///
   /// Only server code can send this: it travels over the worker-to-host
   /// channel, which no HTTP request reaches. Table and row rules still apply
-  /// as [jwt]; this skips only the final strip of secret values.
+  /// as [jwt]; this skips only the final strip of `$.secret` values.
   final bool includeSecrets;
 
   @override

@@ -282,7 +282,9 @@ final class SanitizeOperationResponse extends OperationResponse {
   /// `get(..., includeSecrets: true)`: `$.secret` columns only.
   ///
   /// A password hash is never in it, and so never leaves the host by that
-  /// route. The list is an allow-list so that an ops worker too old to send
+  /// route. The host also ignores this list for a framework table
+  /// (`InternalDbArtifacts.tableNames`), whose `$.secret` columns hold
+  /// credential hashes. The list is an allow-list so that an ops worker too old to send
   /// it answers with none, and the host keeps stripping everything.
   final List<String> readableSecretColumns;
 
